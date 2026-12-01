@@ -33,3 +33,20 @@ Om de broker te beveiligen moet elke client inloggen. Mosquitto leest gebruikers
 Het nadeel is een extra bestand dat onderhouden moet worden, en de rechten op het wachtwoordbestand moeten precies goed staan. Het script draait als root, maar Mosquitto leest het bestand als gebruiker `mosquitto`. Daarom geef ik het bestand met `chown` aan `mosquitto`, zonder iedereen leesrechten te geven. Dat is meteen veiliger.
 
 Ik zou het anders aanpakken als er veel meer gebruikers bij komen, of als het bedrijf een centraal systeem voor wachtwoorden gebruikt.
+
+## #5 Berichtformaat
+
+De simulator stuurt elke meting als een apart bericht naar Mosquitto. Het topic zegt waar de meting vandaan komt, het bericht zelf zegt wat er gemeten is en wanneer:
+
+```
+topic:   sensors/<machine>/<sensor>
+bericht: { "value": 63.4, "time": "2026-12-01T12:30:05Z" }
+```
+
+Voorlopig zijn er vier sensoren per machine: `temperature`, `voltage`, `current` en `vibration`. De simulator stuurt elke seconde een waarde.
+
+Ik koos voor JSON omdat het leesbaar is en zowel Python als C# het zonder moeite kan lezen. De tijd staat in ISO 8601, de internationale standaard, zodat niemand hoeft op te zoeken wat een Unix-tijd betekent. De tijd is altijd in UTC, zodat er geen problemen zijn met zomer- en wintertijd. De simulator zet de tijd op het moment van meten. Zo klopt de tijd ook als de ingest service even uitvalt en berichten later verwerkt. De eenheid en het normale bereik van een sensor veranderen nooit, die komen daarom in de configuratie en niet in elk bericht.
+
+Het nadeel is dat elke sensor een eigen bericht stuurt. Bij vier sensoren zijn dat vier berichten per seconde per machine. JSON is ook groter dan alleen een getal.
+
+Ik zou het anders aanpakken als er veel machines bij komen en het aantal berichten te groot wordt, of als de Beckhoff CX9020 een ander formaat stuurt.
