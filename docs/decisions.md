@@ -25,3 +25,11 @@ De database heeft een gebruikersnaam, wachtwoord en databasenaam nodig. Ik heb d
 Ik heb bewust voor `2.31.0-pg17` gekozen in plaats van `latest`, om bleeding-edge fouten te voorkomen. Zo blijft de code werken, ook als een nieuwe `latest` kapot is.
 
 Het nadeel is dat iemand na een `git clone` eerst zelf een `.env` moet maken voordat het project draait. Voor dit project is dat maar een stap: `cp .env.example .env`. Daarnaast moet ik nieuwe versies van de images handmatig bijwerken.
+
+## #4 Authenticatie op de broker
+
+Om de broker te beveiligen moet elke client inloggen. Mosquitto leest gebruikers uit een wachtwoordbestand, maar mijn wachtwoorden staan in `.env` (zie #3). Ik koos voor een opstartscript dat dat bestand bij elke start aanmaakt uit `.env`. Zo staan de wachtwoorden op één plek.
+
+Het nadeel is een extra bestand dat onderhouden moet worden, en de rechten op het wachtwoordbestand moeten precies goed staan. Het script draait als root, maar Mosquitto leest het bestand als gebruiker `mosquitto`. Daarom geef ik het bestand met `chown` aan `mosquitto`, zonder iedereen leesrechten te geven. Dat is meteen veiliger.
+
+Ik zou het anders aanpakken als er veel meer gebruikers bij komen, of als het bedrijf een centraal systeem voor wachtwoorden gebruikt.
