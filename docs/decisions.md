@@ -10,7 +10,7 @@ De simulator en de ingest service hoeven niets van elkaar te weten. Ze kennen al
 
 Het nadeel is een extra container die moet draaien. Als de broker uitvalt, komt er geen data meer binnen. Als de Beckhoff CX9020 later geen MQTT kan sturen, bouw ik een kleine brug van ADS naar MQTT, zodat de ingest service hetzelfde blijft.
 
-## #2 Simulator In Python
+## #2 Simulator in Python
 
 De simulator stuurt fakedata naar de broker. Ik heb gekozen om hem in Python te schrijven.
 
@@ -24,4 +24,4 @@ De database heeft een gebruikersnaam, wachtwoord en databasenaam nodig. Ik heb d
 
 Ik heb bewust voor `2.31.0-pg17` gekozen in plaats van `latest`, om bleeding-edge fouten te voorkomen. Zo blijft de code werken, ook als een nieuwe `latest` kapot is.
 
-Het nadeel is dat iemand na een `git clone` eerst zelf een `.env` moet maken voordat het project draait. Voor dit project is dat maar één stap: `cp .env.example .env`. Daarnaast moet ik nieuwe versies van de images handmatig bijwerken.
+Het nadeel is dat iemand na een `git clone` eerst zelf een `.env` moet maken voordat het project draait. Voor dit project is dat maar een stap: `cp .env.example .env`. Daarnaast moet ik nieuwe versies van de images handmatig bijwerken.
