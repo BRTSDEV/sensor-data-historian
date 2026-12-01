@@ -27,6 +27,15 @@ services:
     volumes:
       - mosquitto-data:/mosquitto/data
       - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./mosquitto/entrypoint.sh:/mosquitto/entrypoint.sh:ro
+    environment:
+      MQTT_ADMIN_USER: ${MQTT_ADMIN_USER}
+      MQTT_ADMIN_PASSWORD: ${MQTT_ADMIN_PASSWORD}
+      MQTT_INGEST_USER: ${MQTT_INGEST_USER}
+      MQTT_INGEST_PASSWORD: ${MQTT_INGEST_PASSWORD}
+      MQTT_SIMULATOR_USER: ${MQTT_SIMULATOR_USER}
+      MQTT_SIMULATOR_PASSWORD: ${MQTT_SIMULATOR_PASSWORD}
+    entrypoint: ["/bin/sh", "/mosquitto/entrypoint.sh"]
 
 volumes:
   db-data:
