@@ -1,9 +1,34 @@
 import json
+import math
 import os
+import random
+import time
 from datetime import datetime, timezone
+from pathlib import Path
 
 import paho.mqtt.client as mqtt
+import yaml
 from dotenv import load_dotenv
+
+CONFIG_PATH = Path(__file__).parent / "config.yaml"
+
+
+def load_config(path):
+    with open(path, encoding="utf-8") as file:
+        return yaml.safe_load(file)
+
+
+def next_value(sensor, value, elapsed, pull_strength, anomaly_chance):
+    phase = (2 * math.pi) * elapsed / sensor["period"]
+    target = sensor["center"] + sensor["amplitude"] * math.sin(phase)
+    random_step = random.uniform(-sensor["noise"], sensor["noise"])
+    pull = (target - value) * pull_strength
+    value = value + random_step + pull
+
+    if random.random() < anomaly_chance:
+        value = value + sensor["anomaly_jump"]
+
+    return value
 
 
 def build_message(value):
@@ -24,14 +49,37 @@ def create_client(user, password):
 
 
 def main():
+    config = load_config(CONFIG_PATH)
+    sensors = config["sensors"]
+    pull_strength = config["pull_strength"]
+    anomaly_chance = config["anomaly_chance"]
+
     load_dotenv()
     mqtt_user = os.environ["MQTT_SIMULATOR_USER"]
     mqtt_passwd = os.environ["MQTT_SIMULATOR_PASSWORD"]
 
     client = create_client(mqtt_user, mqtt_passwd)
 
-    info = client.publish("sensors/machine1/temperature", build_message(64.4))
-    info.wait_for_publish()
+    values = {}
+    for sensor in sensors:
+        values[sensor["name"]] = sensor["center"]
+
+    start_time = time.monotonic()
+
+    while True:
+        elapsed = time.monotonic() - start_time
+
+        for sensor in sensors:
+            name = sensor["name"]
+            values[name] = next_value(
+                sensor, values[name], elapsed, pull_strength, anomaly_chance
+            )
+
+            topic = f"sensors/machine1/{name}"
+            info = client.publish(topic, build_message(round(values[name], 2)))
+            info.wait_for_publish()
+
+        time.sleep(1)
 
     client.disconnect()
     client.loop_stop()

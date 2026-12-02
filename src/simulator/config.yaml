@@ -1,0 +1,42 @@
+# Simulator settings. Add or change sensors here, no code changes needed.
+
+# How hard each value is pulled back to its target, per second (0-1).
+pull_strength: 0.05
+
+# Chance per sensor per second of an anomaly. 0.00333 is about 1 in 300,
+# so on average one anomaly every 5 minutes per sensor.
+anomaly_chance: 0.00333
+
+# center:       middle of the slow trend
+# amplitude:    how far the trend swings above and below the center
+# period:       seconds for one full trend wave
+# noise:        largest random step per second, up or down
+# anomaly_jump: sudden change when an anomaly happens
+sensors:
+  - name: temperature # °C
+    center: 60
+    amplitude: 10
+    period: 600
+    noise: 0.3
+    anomaly_jump: 25 # overheating, e.g. a cooling fan fails
+
+  - name: voltage # V
+    center: 400
+    amplitude: 4
+    period: 900
+    noise: 1.0
+    anomaly_jump: -40 # voltage dip, a typical grid problem
+
+  - name: current # A
+    center: 12.5
+    amplitude: 5
+    period: 600 # same as temperature: more load means more current and heat
+    noise: 0.2
+    anomaly_jump: 8 # current spike
+
+  - name: vibration # mm/s
+    center: 2
+    amplitude: 0.5
+    period: 450
+    noise: 0.05
+    anomaly_jump: 4 # bearing damage
