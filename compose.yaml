@@ -9,6 +9,7 @@ services:
       POSTGRES_DB: ${POSTGRES_DB}
     volumes:
       - db-data:/var/lib/postgresql/data
+      - ./db/init/010_create_readings.sql:/docker-entrypoint-initdb.d/010_create_readings.sql:ro
 
   grafana:
     image: grafana/grafana:13.2.5
