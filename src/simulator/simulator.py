@@ -1,4 +1,5 @@
 import json
+import logging
 import math
 import os
 import random
@@ -11,6 +12,7 @@ import yaml
 from dotenv import load_dotenv
 
 CONFIG_PATH = Path(__file__).parent / "config.yaml"
+logger = logging.getLogger("simulator")
 
 
 def load_config(path):
@@ -49,12 +51,19 @@ def create_client(user, password):
 
 
 def main():
+    load_dotenv()
+    log_level = os.environ.get("LOG_LEVEL", "INFO")
+
+    logging.basicConfig(
+        level=log_level,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    )
+
     config = load_config(CONFIG_PATH)
     sensors = config["sensors"]
     pull_strength = config["pull_strength"]
     anomaly_chance = config["anomaly_chance"]
 
-    load_dotenv()
     mqtt_user = os.environ["MQTT_SIMULATOR_USER"]
     mqtt_passwd = os.environ["MQTT_SIMULATOR_PASSWORD"]
 
@@ -65,6 +74,8 @@ def main():
         values[sensor["name"]] = sensor["center"]
 
     start_time = time.monotonic()
+
+    logger.info("Simulation started")
 
     try:
         while True:
@@ -82,9 +93,9 @@ def main():
 
             time.sleep(1)
     except KeyboardInterrupt:
-        print("Simulation stopped by user")
+        logger.info("Simulation stopped by user")
     finally:
-        print("Disconnecting from broker")
+        logger.info("Disconnecting from broker")
         client.disconnect()
         client.loop_stop()
 
