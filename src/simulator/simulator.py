@@ -66,23 +66,27 @@ def main():
 
     start_time = time.monotonic()
 
-    while True:
-        elapsed = time.monotonic() - start_time
+    try:
+        while True:
+            elapsed = time.monotonic() - start_time
 
-        for sensor in sensors:
-            name = sensor["name"]
-            values[name] = next_value(
-                sensor, values[name], elapsed, pull_strength, anomaly_chance
-            )
+            for sensor in sensors:
+                name = sensor["name"]
+                values[name] = next_value(
+                    sensor, values[name], elapsed, pull_strength, anomaly_chance
+                )
 
-            topic = f"sensors/machine1/{name}"
-            info = client.publish(topic, build_message(round(values[name], 2)))
-            info.wait_for_publish()
+                topic = f"sensors/machine1/{name}"
+                info = client.publish(topic, build_message(round(values[name], 2)))
+                info.wait_for_publish()
 
-        time.sleep(1)
-
-    client.disconnect()
-    client.loop_stop()
+            time.sleep(1)
+    except KeyboardInterrupt:
+        print("Simulation stopped by user")
+    finally:
+        print("Disconnecting from broker")
+        client.disconnect()
+        client.loop_stop()
 
 
 if __name__ == "__main__":
