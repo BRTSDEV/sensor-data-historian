@@ -37,6 +37,17 @@ services:
       MQTT_SIMULATOR_PASSWORD: ${MQTT_SIMULATOR_PASSWORD}
     entrypoint: ["/bin/sh", "/mosquitto/entrypoint.sh"]
 
+  simulator:
+    build: ./src/simulator
+    environment:
+      MQTT_SIMULATOR_USER: ${MQTT_SIMULATOR_USER}
+      MQTT_SIMULATOR_PASSWORD: ${MQTT_SIMULATOR_PASSWORD}
+      MQTT_HOST: mosquitto
+      MQTT_PORT: "1883"
+      LOG_LEVEL: ${LOG_LEVEL}
+    depends_on:
+      - mosquitto
+
 volumes:
   db-data:
   grafana-data:
