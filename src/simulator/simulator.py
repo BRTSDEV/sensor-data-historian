@@ -41,10 +41,10 @@ def build_message(value):
     return json.dumps(message)
 
 
-def create_client(user, password):
+def create_client(user, password, host, port):
     client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
     client.username_pw_set(user, password)
-    client.connect("localhost", 1883)
+    client.connect(host, port)
     client.loop_start()
 
     return client
@@ -66,8 +66,10 @@ def main():
 
     mqtt_user = os.environ["MQTT_SIMULATOR_USER"]
     mqtt_passwd = os.environ["MQTT_SIMULATOR_PASSWORD"]
+    mqtt_host = os.environ.get("MQTT_HOST", "localhost")
+    mqtt_port = int(os.environ.get("MQTT_PORT", "1883"))
 
-    client = create_client(mqtt_user, mqtt_passwd)
+    client = create_client(mqtt_user, mqtt_passwd, mqtt_host, mqtt_port)
 
     values = {}
     for sensor in sensors:
