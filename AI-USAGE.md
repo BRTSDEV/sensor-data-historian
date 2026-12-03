@@ -5,7 +5,7 @@ Tool en model overal: Claude Code, Claude Opus 5.5.
 ## Ontwikkelomgeving en repository
 
 - **Doel:** uitleg over .NET, git en commits.
-- **Werkwijze:** chat. VS Code-instellingen aangepast door AI.
+- **Werkwijze:** chat. VS Code-instellingen aangepast door AI. AI hielp bij het formuleren van sommige commitberichten.
 - **Eigen aanpassingen:** solution, project en commits zelf gemaakt.
 
 ## Docker Compose (TimescaleDB, Grafana)
@@ -25,6 +25,18 @@ Tool en model overal: Claude Code, Claude Opus 5.5.
 - **Doel:** uitleg over Python en realistische sensorwaarden.
 - **Werkwijze:** chat en agent. AI schreef de ombouw naar vier sensoren, `config.yaml` en het inlezen van de config.
 - **Eigen aanpassingen:** eerste versie, lus en berekening voor temperatuur zelf geschreven. Code van de AI nagelezen en getest.
+
+## Simulator: netjes stoppen, logging en brokeradres
+
+- **Doel:** uitleg over `try`/`finally`, de `logging`-module en omgevingsvariabelen.
+- **Werkwijze:** chat.
+- **Eigen aanpassingen:** alle code zelf geschreven en getest.
+
+## Simulator in Docker
+
+- **Doel:** uitleg over Dockerfiles en waarom de container 10 seconden nodig had om te stoppen.
+- **Werkwijze:** chat. AI controleerde mijn bestanden.
+- **Eigen aanpassingen:** `Dockerfile`, `.dockerignore`, compose-service en de `STOPSIGNAL`-fix zelf geschreven en getest.
 
 ## Documentatie
 
