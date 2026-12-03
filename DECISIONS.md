@@ -50,3 +50,13 @@ Ik koos voor JSON omdat het leesbaar is en zowel Python als C# het zonder moeite
 Het nadeel is dat elke sensor een eigen bericht stuurt. Bij vier sensoren zijn dat vier berichten per seconde per machine. JSON is ook groter dan alleen een getal.
 
 Ik zou het anders aanpakken als er veel machines bij komen en het aantal berichten te groot wordt, of als de Beckhoff CX9020 een ander formaat stuurt.
+
+## #6 Opslag van metingen
+
+De metingen komen in één tabel `readings` met vier kolommen: `time`, `machine`, `sensor` en `value`. Elke rij is één meting. De tabel is een hypertable van TimescaleDB, die is gemaakt voor data over tijd.
+
+Ik sla de meettijd van de simulator op, niet de tijd van ontvangst (zie #5). De tijd staat in UTC (`timestamptz`). Alle kolommen zijn verplicht, want een meting zonder tijd, sensor of waarde zegt niets.
+
+De tabel wordt automatisch aangemaakt bij de eerste start van de database.
+
+Het nadeel is dat de eenheid nog niet in de database staat. Als er meer sensoren bij komen, maak ik een aparte tabel met de eenheid per sensor.
