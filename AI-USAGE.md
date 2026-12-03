@@ -38,6 +38,12 @@ Tool en model overal: Claude Code, Claude Opus 5.5.
 - **Werkwijze:** chat. AI controleerde mijn bestanden.
 - **Eigen aanpassingen:** `Dockerfile`, `.dockerignore`, compose-service en de `STOPSIGNAL`-fix zelf geschreven en getest.
 
+## Opslag (TimescaleDB-tabel)
+
+- **Doel:** uitleg over kolomtypes, `NOT NULL`, hypertables en init-scripts in Docker.
+- **Werkwijze:** chat. AI gaf een voorbeeld van de tabel en schreef de eerste versie van beslissing #6. Een fout van de AI (map-mount die de TimescaleDB-scripts verborg) samen gevonden en opgelost.
+- **Eigen aanpassingen:** kolommen zelf bedacht (meettijd, eenheid apart, kommagetal). SQL-bestand en compose-regel zelf geschreven en getest.
+
 ## Documentatie
 
 - **Doel:** feedback op mijn beslissingen en de opdracht nakijken.
