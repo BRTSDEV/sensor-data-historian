@@ -95,7 +95,7 @@ def main():
 
             time.sleep(1)
     except KeyboardInterrupt:
-        logger.info("Simulation stopped by user")
+        logger.info("Simulation stopping")
     finally:
         logger.info("Disconnecting from broker")
         client.disconnect()
