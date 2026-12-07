@@ -19,6 +19,12 @@ public class Worker(ILogger<Worker> logger, IOptions<MqttOptions> options) : Bac
         await client.ConnectAsync(mqttOptions, stoppingToken);
         logger.LogInformation("Connected to MQTT broker");
 
+        var subscribeOptions = new MqttClientSubscribeOptionsBuilder()
+            .WithTopicFilter("sensors/#")
+            .Build();
+        await client.SubscribeAsync(subscribeOptions, stoppingToken);
+        logger.LogInformation("Subscribed to {Topic}", "sensors/#");
+
         while (!stoppingToken.IsCancellationRequested)
         {
             if (logger.IsEnabled(LogLevel.Information))
