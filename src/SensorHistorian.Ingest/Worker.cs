@@ -1,10 +1,11 @@
 using Microsoft.Extensions.Options;
 using MQTTnet;
 using System.Text.Json;
+using Npgsql;
 
 namespace SensorHistorian.Ingest;
 
-public class Worker(ILogger<Worker> logger, IOptions<MqttOptions> options) : BackgroundService
+public class Worker(ILogger<Worker> logger, IOptions<MqttOptions> options, NpgsqlDataSource dataSource) : BackgroundService
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
@@ -16,14 +17,14 @@ public class Worker(ILogger<Worker> logger, IOptions<MqttOptions> options) : Bac
         var factory = new MqttClientFactory();
         var client = factory.CreateMqttClient();
 
-        client.ApplicationMessageReceivedAsync += e =>
+        client.ApplicationMessageReceivedAsync += async e =>
         {
             var topic = e.ApplicationMessage.Topic;
             var parts = topic.Split('/');
             if (parts.Length != 3)
             {
                 logger.LogWarning("Ignoring message with unexpected topic {Topic}", topic);
-                return Task.CompletedTask;
+                return;
             }
             var machine = parts[1];
             var sensor = parts[2];
@@ -31,7 +32,7 @@ public class Worker(ILogger<Worker> logger, IOptions<MqttOptions> options) : Bac
             if (string.IsNullOrEmpty(payload))
             {
                 logger.LogWarning("Ignoring empty payload on {Topic}", topic);
-                return Task.CompletedTask;
+                return;
             }
             SensorMessage? message;
             try
@@ -41,16 +42,23 @@ public class Worker(ILogger<Worker> logger, IOptions<MqttOptions> options) : Bac
             catch (JsonException ex)
             {
                 logger.LogWarning(ex, "Ignoring invalid payload on {Topic}", topic);
-                return Task.CompletedTask;
+                return;
             }
             if (message is null)
             {
                 logger.LogWarning("Ignoring empty payload on {Topic}", topic);
-                return Task.CompletedTask;
+                return;
             }
             logger.LogInformation("Received {Machine} {Sensor}: {Value} at {Time}",
                 machine, sensor, message.Value, message.Time);
-            return Task.CompletedTask;
+            await using var command = dataSource.CreateCommand(
+                "INSERT INTO readings (time, machine, sensor, value) VALUES ($1, $2, $3, $4)");
+            command.Parameters.Add(new() { Value = message.Time });
+            command.Parameters.Add(new() { Value = machine });
+            command.Parameters.Add(new() { Value = sensor });
+            command.Parameters.Add(new() { Value = message.Value });
+            await command.ExecuteNonQueryAsync();
+            return;
         };
 
         var mqttOptions = new MqttClientOptionsBuilder()
