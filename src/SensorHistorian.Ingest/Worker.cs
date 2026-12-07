@@ -12,6 +12,14 @@ public class Worker(ILogger<Worker> logger, IOptions<MqttOptions> options) : Bac
 
         var factory = new MqttClientFactory();
         var client = factory.CreateMqttClient();
+
+        client.ApplicationMessageReceivedAsync += e =>
+        {
+            logger.LogInformation("Received {Topic}: {Payload}",
+                e.ApplicationMessage.Topic, e.ApplicationMessage.ConvertPayloadToString());
+            return Task.CompletedTask;
+        };
+
         var mqttOptions = new MqttClientOptionsBuilder()
             .WithTcpServer(options.Value.Host, options.Value.Port)
             .WithCredentials(options.Value.User, options.Value.Password)
@@ -27,10 +35,6 @@ public class Worker(ILogger<Worker> logger, IOptions<MqttOptions> options) : Bac
 
         while (!stoppingToken.IsCancellationRequested)
         {
-            if (logger.IsEnabled(LogLevel.Information))
-            {
-                logger.LogInformation("Worker running at: {time}", DateTimeOffset.Now);
-            }
             await Task.Delay(1000, stoppingToken);
         }
     }
