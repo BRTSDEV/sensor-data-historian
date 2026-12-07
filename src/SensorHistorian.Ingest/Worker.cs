@@ -57,7 +57,14 @@ public class Worker(ILogger<Worker> logger, IOptions<MqttOptions> options, Npgsq
             command.Parameters.Add(new() { Value = machine });
             command.Parameters.Add(new() { Value = sensor });
             command.Parameters.Add(new() { Value = message.Value });
-            await command.ExecuteNonQueryAsync();
+            try
+            {
+                await command.ExecuteNonQueryAsync();
+            }
+            catch (NpgsqlException ex)
+            {
+                logger.LogError("Failed to write {Machine} {Sensor} to the database: {Error}", machine, sensor, ex.Message);
+            }
             return;
         };
 
