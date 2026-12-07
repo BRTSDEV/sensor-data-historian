@@ -49,7 +49,7 @@ public class Worker(ILogger<Worker> logger, IOptions<MqttOptions> options, Npgsq
                 logger.LogWarning("Ignoring empty payload on {Topic}", topic);
                 return;
             }
-            logger.LogInformation("Received {Machine} {Sensor}: {Value} at {Time}",
+            logger.LogDebug("Received {Machine} {Sensor}: {Value} at {Time}",
                 machine, sensor, message.Value, message.Time);
             await using var command = dataSource.CreateCommand(
                 "INSERT INTO readings (time, machine, sensor, value) VALUES ($1, $2, $3, $4)");
