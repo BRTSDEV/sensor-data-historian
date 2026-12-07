@@ -15,8 +15,17 @@ public class Worker(ILogger<Worker> logger, IOptions<MqttOptions> options) : Bac
 
         client.ApplicationMessageReceivedAsync += e =>
         {
-            logger.LogInformation("Received {Topic}: {Payload}",
-                e.ApplicationMessage.Topic, e.ApplicationMessage.ConvertPayloadToString());
+            var topic = e.ApplicationMessage.Topic;
+            var parts = topic.Split('/');
+            if (parts.Length != 3)
+            {
+                logger.LogWarning("Ignoring message with unexpected topic {Topic}", topic);
+                return Task.CompletedTask;
+            }
+            var machine = parts[1];
+            var sensor = parts[2];
+            logger.LogInformation("Received {Machine} {Sensor}: {Payload}",
+                machine, sensor, e.ApplicationMessage.ConvertPayloadToString());
             return Task.CompletedTask;
         };
 
