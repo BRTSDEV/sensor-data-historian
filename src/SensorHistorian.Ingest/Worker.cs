@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Options;
+using MQTTnet;
 
 namespace SensorHistorian.Ingest;
 
@@ -8,6 +9,16 @@ public class Worker(ILogger<Worker> logger, IOptions<MqttOptions> options) : Bac
     {
         logger.LogInformation("Connecting to MQTT broker {Host}:{Port} as {User}",
             options.Value.Host, options.Value.Port, options.Value.User);
+
+        var factory = new MqttClientFactory();
+        var client = factory.CreateMqttClient();
+        var mqttOptions = new MqttClientOptionsBuilder()
+            .WithTcpServer(options.Value.Host, options.Value.Port)
+            .WithCredentials(options.Value.User, options.Value.Password)
+            .Build();
+        await client.ConnectAsync(mqttOptions, stoppingToken);
+        logger.LogInformation("Connected to MQTT broker");
+
         while (!stoppingToken.IsCancellationRequested)
         {
             if (logger.IsEnabled(LogLevel.Information))
