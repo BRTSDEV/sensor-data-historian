@@ -1,10 +1,13 @@
 using Microsoft.Extensions.Options;
 using MQTTnet;
+using System.Text.Json;
 
 namespace SensorHistorian.Ingest;
 
 public class Worker(ILogger<Worker> logger, IOptions<MqttOptions> options) : BackgroundService
 {
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         logger.LogInformation("Connecting to MQTT broker {Host}:{Port} as {User}",
@@ -24,8 +27,29 @@ public class Worker(ILogger<Worker> logger, IOptions<MqttOptions> options) : Bac
             }
             var machine = parts[1];
             var sensor = parts[2];
-            logger.LogInformation("Received {Machine} {Sensor}: {Payload}",
-                machine, sensor, e.ApplicationMessage.ConvertPayloadToString());
+            var payload = e.ApplicationMessage.ConvertPayloadToString();
+            if (string.IsNullOrEmpty(payload))
+            {
+                logger.LogWarning("Ignoring empty payload on {Topic}", topic);
+                return Task.CompletedTask;
+            }
+            SensorMessage? message;
+            try
+            {
+                message = JsonSerializer.Deserialize<SensorMessage>(payload, JsonOptions);
+            }
+            catch (JsonException ex)
+            {
+                logger.LogWarning(ex, "Ignoring invalid payload on {Topic}", topic);
+                return Task.CompletedTask;
+            }
+            if (message is null)
+            {
+                logger.LogWarning("Ignoring empty payload on {Topic}", topic);
+                return Task.CompletedTask;
+            }
+            logger.LogInformation("Received {Machine} {Sensor}: {Value} at {Time}",
+                machine, sensor, message.Value, message.Time);
             return Task.CompletedTask;
         };
 
