@@ -2,12 +2,15 @@ using Microsoft.Extensions.Options;
 using MQTTnet;
 using System.Text.Json;
 using Npgsql;
+using System.Threading.Channels;
 
 namespace SensorHistorian.Ingest;
 
 public class Worker(ILogger<Worker> logger, IOptions<MqttOptions> options, NpgsqlDataSource dataSource) : BackgroundService
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+    private readonly Channel<Reading> buffer = Channel.CreateBounded<Reading>(
+        new BoundedChannelOptions(100_000) { FullMode = BoundedChannelFullMode.DropOldest });
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -51,20 +54,7 @@ public class Worker(ILogger<Worker> logger, IOptions<MqttOptions> options, Npgsq
             }
             logger.LogDebug("Received {Machine} {Sensor}: {Value} at {Time}",
                 machine, sensor, message.Value, message.Time);
-            await using var command = dataSource.CreateCommand(
-                "INSERT INTO readings (time, machine, sensor, value) VALUES ($1, $2, $3, $4)");
-            command.Parameters.Add(new() { Value = message.Time });
-            command.Parameters.Add(new() { Value = machine });
-            command.Parameters.Add(new() { Value = sensor });
-            command.Parameters.Add(new() { Value = message.Value });
-            try
-            {
-                await command.ExecuteNonQueryAsync();
-            }
-            catch (NpgsqlException ex)
-            {
-                logger.LogError("Failed to write {Machine} {Sensor} to the database: {Error}", machine, sensor, ex.Message);
-            }
+            await buffer.Writer.WriteAsync(new Reading(message.Time, machine, sensor, message.Value));
             return;
         };
 
@@ -81,9 +71,47 @@ public class Worker(ILogger<Worker> logger, IOptions<MqttOptions> options, Npgsq
         await client.SubscribeAsync(subscribeOptions, stoppingToken);
         logger.LogInformation("Subscribed to {Topic}", "sensors/#");
 
-        while (!stoppingToken.IsCancellationRequested)
+        await foreach (var reading in buffer.Reader.ReadAllAsync(stoppingToken))
         {
-            await Task.Delay(1000, stoppingToken);
+            await WriteWithRetryAsync(reading, stoppingToken);
         }
+    }
+
+    private async Task WriteWithRetryAsync(Reading reading, CancellationToken stoppingToken)
+    {
+        var databaseDown = false;
+        while (true)
+        {
+            try
+            {
+                await WriteReadingAsync(reading, stoppingToken);
+                if (databaseDown)
+                {
+                    logger.LogInformation("Database available again, writing {Count} buffered readings",
+                        buffer.Reader.Count);
+                }
+                return;
+            }
+            catch (NpgsqlException ex)
+            {
+                if (!databaseDown)
+                {
+                    logger.LogError("Database unavailable, buffering readings: {Error}", ex.Message);
+                    databaseDown = true;
+                }
+                await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
+            }
+        }
+    }
+
+    private async Task WriteReadingAsync(Reading reading, CancellationToken stoppingToken)
+    {
+        await using var command = dataSource.CreateCommand(
+            "INSERT INTO readings (time, machine, sensor, value) VALUES ($1, $2, $3, $4)");
+        command.Parameters.Add(new() { Value = reading.Time });
+        command.Parameters.Add(new() { Value = reading.Machine });
+        command.Parameters.Add(new() { Value = reading.Sensor });
+        command.Parameters.Add(new() { Value = reading.Value });
+        await command.ExecuteNonQueryAsync(stoppingToken);
     }
 }
