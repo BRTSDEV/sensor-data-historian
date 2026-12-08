@@ -1,0 +1,19 @@
+# Grafana reads this file at startup and creates the data source.
+# Values in ${...} come from the grafana container's environment (see compose.yaml).
+apiVersion: 1
+
+datasources:
+  - name: Historian
+    uid: historian
+    type: grafana-postgresql-datasource
+    url: db:5432
+    user: ${POSTGRES_USER}
+    isDefault: true
+    editable: false
+    jsonData:
+      database: ${POSTGRES_DB}
+      sslmode: disable
+      timescaledb: true
+      postgresVersion: 1700
+    secureJsonData:
+      password: ${POSTGRES_PASSWORD}
