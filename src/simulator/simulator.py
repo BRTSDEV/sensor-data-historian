@@ -56,7 +56,7 @@ def main():
 
     logging.basicConfig(
         level=log_level,
-        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+        format="[%(asctime)s] [%(levelname)s] %(name)s: %(message)s",
     )
 
     config = load_config(CONFIG_PATH)
