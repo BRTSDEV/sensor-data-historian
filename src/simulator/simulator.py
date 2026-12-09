@@ -41,9 +41,22 @@ def build_message(value):
     return json.dumps(message)
 
 
+def on_connect(client, userdata, flags, reason_code, properties):
+    logger.info("Connected to broker")
+
+
+def on_disconnect(client, userdata, flags, reason_code, properties):
+    if reason_code.is_failure:
+        logger.warning("Lost connection to broker, keeping messages until it is back")
+
+
 def create_client(user, password, host, port):
     client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
     client.username_pw_set(user, password)
+    client.on_connect = on_connect
+    client.on_disconnect = on_disconnect
+    # 4 sensors x 1 message/s = 14,400 messages per hour of broker downtime.
+    client.max_queued_messages_set(14400)
     client.connect(host, port)
     client.loop_start()
 
@@ -90,8 +103,8 @@ def main():
                 )
 
                 topic = f"sensors/machine1/{name}"
-                info = client.publish(topic, build_message(round(values[name], 2)))
-                info.wait_for_publish()
+                # QoS 1: if the broker is down, paho keeps the message and sends it after reconnecting.
+                client.publish(topic, build_message(round(values[name], 2)), qos=1)
 
             time.sleep(1)
     except KeyboardInterrupt:
