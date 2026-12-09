@@ -1,0 +1,170 @@
+# Grafana reads this file at startup and creates the alert rules.
+# Every rule checks one sensor of machine1 every 10 seconds:
+#   A = SQL query: the highest (or lowest) value of the last minute
+#   C = threshold: fire when A crosses the limit
+# The limits sit just outside the normal range of the simulator
+# (see src/simulator/config.yaml), so only anomalies trigger an alarm.
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: Machine 1
+    folder: Historian
+    interval: 10s
+    rules:
+      - uid: temperature-high
+        title: Temperatuur te hoog
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 60
+              to: 0
+            datasourceUid: historian
+            model:
+              refId: A
+              editorMode: code
+              format: table
+              rawQuery: true
+              rawSql: |-
+                SELECT max(value) AS value
+                FROM readings
+                WHERE machine = 'machine1' AND sensor = 'temperature' AND $__timeFilter(time)
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator:
+                    type: gt
+                    params: [80]
+        noDataState: NoData
+        execErrState: Error
+        for: 0s
+        annotations:
+          summary: Temperatuur boven 80 °C
+          description: "Gemeten: {{ $values.A.Value | printf \"%.2f\" }} °C"
+          __dashboardUid__: machine-1
+          __panelId__: "1"
+        labels:
+          machine: machine1
+          sensor: temperature
+      - uid: voltage-low
+        title: Spanning te laag
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 60
+              to: 0
+            datasourceUid: historian
+            model:
+              refId: A
+              editorMode: code
+              format: table
+              rawQuery: true
+              rawSql: |-
+                SELECT min(value) AS value
+                FROM readings
+                WHERE machine = 'machine1' AND sensor = 'voltage' AND $__timeFilter(time)
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator:
+                    type: lt
+                    params: [380]
+        noDataState: NoData
+        execErrState: Error
+        for: 0s
+        annotations:
+          summary: Spanning onder 380 V
+          description: "Gemeten: {{ $values.A.Value | printf \"%.2f\" }} V"
+          __dashboardUid__: machine-1
+          __panelId__: "2"
+        labels:
+          machine: machine1
+          sensor: voltage
+      - uid: current-high
+        title: Stroom te hoog
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 60
+              to: 0
+            datasourceUid: historian
+            model:
+              refId: A
+              editorMode: code
+              format: table
+              rawQuery: true
+              rawSql: |-
+                SELECT max(value) AS value
+                FROM readings
+                WHERE machine = 'machine1' AND sensor = 'current' AND $__timeFilter(time)
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator:
+                    type: gt
+                    params: [20]
+        noDataState: NoData
+        execErrState: Error
+        for: 0s
+        annotations:
+          summary: Stroom boven 20 A
+          description: "Gemeten: {{ $values.A.Value | printf \"%.2f\" }} A"
+          __dashboardUid__: machine-1
+          __panelId__: "3"
+        labels:
+          machine: machine1
+          sensor: current
+      - uid: vibration-high
+        title: Trilling te hoog
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 60
+              to: 0
+            datasourceUid: historian
+            model:
+              refId: A
+              editorMode: code
+              format: table
+              rawQuery: true
+              rawSql: |-
+                SELECT max(value) AS value
+                FROM readings
+                WHERE machine = 'machine1' AND sensor = 'vibration' AND $__timeFilter(time)
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator:
+                    type: gt
+                    params: [4.5]
+        noDataState: NoData
+        execErrState: Error
+        for: 0s
+        annotations:
+          summary: Trilling boven 4,5 mm/s
+          description: "Gemeten: {{ $values.A.Value | printf \"%.2f\" }} mm/s"
+          __dashboardUid__: machine-1
+          __panelId__: "4"
+        labels:
+          machine: machine1
+          sensor: vibration
