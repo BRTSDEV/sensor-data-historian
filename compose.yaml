@@ -64,6 +64,7 @@ services:
       Mqtt__User: ${MQTT_INGEST_USER}
       Mqtt__Password: ${MQTT_INGEST_PASSWORD}
       ConnectionStrings__Historian: "Host=db;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD};Database=${POSTGRES_DB}"
+      Serilog__MinimumLevel__Default: ${INGEST_LOG_LEVEL:-Information}
     depends_on:
       - db
       - mosquitto
