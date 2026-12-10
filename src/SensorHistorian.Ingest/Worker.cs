@@ -1,19 +1,23 @@
+using System.Text.Json;
+using System.Threading.Channels;
 using Microsoft.Extensions.Options;
 using MQTTnet;
 using MQTTnet.Exceptions;
 using MQTTnet.Formatter;
 using MQTTnet.Protocol;
-using System.Text.Json;
 using Npgsql;
-using System.Threading.Channels;
 
 namespace SensorHistorian.Ingest;
 
-public class Worker(ILogger<Worker> logger, IOptions<MqttOptions> options, NpgsqlDataSource dataSource) : BackgroundService
+public class Worker(
+    ILogger<Worker> logger,
+    IOptions<MqttOptions> options,
+    NpgsqlDataSource dataSource) : BackgroundService
 {
+    private const string TopicFilter = "sensors/#";
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private static readonly TimeSpan ReconnectDelay = TimeSpan.FromSeconds(5);
-    private const string TopicFilter = "sensors/#";
+    private static readonly TimeSpan DatabaseRetryDelay = TimeSpan.FromSeconds(5);
     private readonly Channel<Reading> buffer = Channel.CreateBounded<Reading>(
         new BoundedChannelOptions(100_000) { FullMode = BoundedChannelFullMode.DropOldest });
 
@@ -28,6 +32,7 @@ public class Worker(ILogger<Worker> logger, IOptions<MqttOptions> options, Npgsq
         client.ApplicationMessageReceivedAsync += async e =>
         {
             var topic = e.ApplicationMessage.Topic;
+
             var parts = topic.Split('/');
             if (parts.Length != 3)
             {
@@ -36,12 +41,14 @@ public class Worker(ILogger<Worker> logger, IOptions<MqttOptions> options, Npgsq
             }
             var machine = parts[1];
             var sensor = parts[2];
+
             var payload = e.ApplicationMessage.ConvertPayloadToString();
             if (string.IsNullOrEmpty(payload))
             {
                 logger.LogWarning("Ignoring empty payload on {Topic}", topic);
                 return;
             }
+
             SensorMessage? message;
             try
             {
@@ -52,15 +59,16 @@ public class Worker(ILogger<Worker> logger, IOptions<MqttOptions> options, Npgsq
                 logger.LogWarning(ex, "Ignoring invalid payload on {Topic}", topic);
                 return;
             }
+
             if (message is null)
             {
-                logger.LogWarning("Ignoring empty payload on {Topic}", topic);
+                logger.LogWarning("Ignoring null payload on {Topic}", topic);
                 return;
             }
+
             logger.LogDebug("Received {Machine} {Sensor}: {Value} at {Time}",
                 machine, sensor, message.Value, message.Time);
             await buffer.Writer.WriteAsync(new Reading(message.Time, machine, sensor, message.Value));
-            return;
         };
 
         client.DisconnectedAsync += e =>
@@ -117,6 +125,7 @@ public class Worker(ILogger<Worker> logger, IOptions<MqttOptions> options, Npgsq
                     var subscribeOptions = new MqttClientSubscribeOptionsBuilder()
                         .WithTopicFilter(TopicFilter, MqttQualityOfServiceLevel.AtLeastOnce)
                         .Build();
+
                     await client.SubscribeAsync(subscribeOptions, stoppingToken);
                     logger.LogInformation("Subscribed to {Topic}", TopicFilter);
                     brokerDown = false;
@@ -165,7 +174,7 @@ public class Worker(ILogger<Worker> logger, IOptions<MqttOptions> options, Npgsq
                     logger.LogError("Database unavailable, buffering readings: {Error}", ex.Message);
                     databaseDown = true;
                 }
-                await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
+                await Task.Delay(DatabaseRetryDelay, stoppingToken);
             }
         }
     }
